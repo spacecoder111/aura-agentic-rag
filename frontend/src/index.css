@@ -1,0 +1,301 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="dark"] {
+  --bg: #0b0b0c;
+  --rail: #161618;
+  --drawer: #121214;
+  --surface: #141416;
+  --surface-elevated: #18181b;
+  --surface-recessed: #19191c;
+  --surface-active: #27272a;
+  --surface-hover: #1e1e21;
+  --badge-bg: #2e2e32;
+  --border: #202024;
+  --border-strong: #2e2e33;
+  --border-subtle: #1a1a1d;
+  --ink: #f4f4f6;
+  --ink-secondary: #b4b4bc;
+  --ink-muted: #76767e;
+  --ink-faint: #52525a;
+  --accent: #f4f4f6;
+  --sage-bg: #263f35;
+  --sage-ink: #72c49a;
+  --ok: #5ec28f;
+  --ok-soft: rgba(94, 194, 143, 0.12);
+  --danger: #e56b73;
+  --danger-soft: rgba(229, 107, 115, 0.12);
+  --mark-bg: rgba(255, 255, 255, 0.14);
+  --mark-ink: #ffffff;
+  --code-bg: #080809;
+  --code-ink: #e4e4e7;
+  --folder-back: #262629;
+  --folder-front: #313135;
+  --folder-front-hi: #3a3a3f;
+  --folder-edge: rgba(255, 255, 255, 0.08);
+  --folder-hover-bg: #161618;
+  --folder-hover-border: #2c2c30;
+}
+
+[data-theme="light"] {
+  --bg: #fafafa;
+  --rail: #f0f0f2;
+  --drawer: #f5f5f7;
+  --surface: #ffffff;
+  --surface-elevated: #f2f2f5;
+  --surface-recessed: #ededf0;
+  --surface-active: #e2e2e6;
+  --surface-hover: #ebebee;
+  --badge-bg: #e4e4e8;
+  --border: #e4e4e8;
+  --border-strong: #d1d1d6;
+  --border-subtle: #ededf0;
+  --ink: #111113;
+  --ink-secondary: #4c4c54;
+  --ink-muted: #787880;
+  --ink-faint: #a0a0a8;
+  --accent: #111113;
+  --sage-bg: #dcfce7;
+  --sage-ink: #166534;
+  --ok: #15803d;
+  --ok-soft: #f0fdf4;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --mark-bg: #fef08a;
+  --mark-ink: #111113;
+  --code-bg: #161618;
+  --code-ink: #f4f4f6;
+  --folder-back: #d8d8de;
+  --folder-front: #e6e6ec;
+  --folder-front-hi: #efeff3;
+  --folder-edge: rgba(0, 0, 0, 0.08);
+  --folder-hover-bg: #f0f0f4;
+  --folder-hover-border: #d8d8de;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-size: 13.5px;
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow: hidden;
+}
+
+.font-mono-num {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 136, 0.22);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 136, 0.38);
+}
+
+/* Monochrome citation chips */
+.citation-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 17px;
+  padding: 0 5px;
+  margin: 0 2px;
+  border-radius: 5px;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--sage-ink);
+  background: var(--sage-bg);
+  border: 1px solid rgba(114, 196, 154, 0.22);
+  cursor: pointer;
+  vertical-align: 1px;
+  transition: transform 110ms ease, filter 110ms ease;
+}
+.citation-chip:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.18);
+}
+
+/* Clean markdown reading styles */
+.aura-prose {
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink);
+}
+.aura-prose h1,
+.aura-prose h2,
+.aura-prose h3 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin: 1.05em 0 0.4em;
+}
+.aura-prose h1:first-child,
+.aura-prose h2:first-child,
+.aura-prose h3:first-child {
+  margin-top: 0;
+}
+.aura-prose h2 {
+  font-size: 16.5px;
+}
+.aura-prose h3 {
+  font-size: 14.5px;
+}
+.aura-prose p {
+  margin: 0 0 0.72em;
+}
+.aura-prose p:last-child {
+  margin-bottom: 0;
+}
+.aura-prose strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+.aura-prose em {
+  color: var(--ink-secondary);
+}
+.aura-prose ul,
+.aura-prose ol {
+  margin: 0.35em 0 0.75em;
+  padding-left: 1.3em;
+}
+.aura-prose li {
+  margin-bottom: 0.35em;
+}
+.aura-prose li::marker {
+  color: var(--ink-muted);
+}
+.aura-prose code {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+.aura-prose pre {
+  padding: 12px 14px;
+  border-radius: 10px;
+  overflow-x: auto;
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border: 1px solid var(--border);
+  margin: 0.75em 0;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.aura-prose pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+}
+.aura-prose blockquote {
+  border-left: 2px solid var(--border-strong);
+  padding: 4px 12px;
+  margin: 0.7em 0;
+  color: var(--ink-secondary);
+}
+
+.streaming-caret::after {
+  content: "";
+  display: inline-block;
+  width: 5px;
+  height: 14px;
+  margin-left: 2px;
+  background: var(--ink);
+  vertical-align: -2px;
+  animation: caretBlink 0.9s steps(2, start) infinite;
+}
+
+@keyframes caretBlink {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Iconic matte folder card with fanning paper sheets on hover */
+.kb-folder-card {
+  position: relative;
+  border-radius: 16px;
+  padding: 18px 18px 16px;
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+  cursor: pointer;
+}
+.kb-folder-card:hover,
+.kb-folder-card-active {
+  background: var(--folder-hover-bg);
+  border-color: var(--folder-hover-border);
+}
+.kb-paper {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+  opacity: 0;
+}
+.kb-folder-card:hover .kb-paper,
+.kb-folder-card-active .kb-paper {
+  opacity: 1;
+}
+.kb-folder-card:hover .kb-paper-1,
+.kb-folder-card-active .kb-paper-1 {
+  transform: translateY(-10px) rotate(-5deg);
+}
+.kb-folder-card:hover .kb-paper-2,
+.kb-folder-card-active .kb-paper-2 {
+  transform: translateY(-14px) rotate(0deg);
+}
+.kb-folder-card:hover .kb-paper-3,
+.kb-folder-card-active .kb-paper-3 {
+  transform: translateY(-9px) rotate(5deg);
+}
+
+/* Dark rounded table shell */
+.kb-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+/* Count pill in tree view */
+.kb-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--badge-bg);
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}

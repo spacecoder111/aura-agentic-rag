@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Tests / caches
+.pytest_cache/
+.coverage
+htmlcov/
+
+# AURA local runtime data
+RAG/data/
+RAG/chroma_db/
+RAG/.streamlit/secrets.toml
+*.db
+*.db-shm
+*.db-wal
+
+# Chroma
+**/chroma.sqlite3
+**/*.bin
+
+# OCR generated output
+OCR/output/
+
+# Local PDFs / datasets
+*.pdf
+
+# Backups
+RAG_BACKUP_BEFORE_UI_OCR/
+AURA_Final_UI_OCR/
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
