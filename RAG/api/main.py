@@ -12,7 +12,7 @@ RAG_DIR = Path(__file__).resolve().parents[1]
 if str(RAG_DIR) not in sys.path:
     sys.path.insert(0, str(RAG_DIR))
 
-from api.routes import chat, conversations, documents, evals, system, workspaces
+from api.routes import auth, chat, conversations, documents, evals, system, workspaces
 from core.config import (
     ALLOWED_ORIGINS,
     APP_NAME,
@@ -67,6 +67,7 @@ async def security_and_rate_limit(request: Request, call_next):
 
 
 app.include_router(system.router)
+app.include_router(auth.router)
 app.include_router(workspaces.router)
 app.include_router(documents.router)
 app.include_router(chat.router)

@@ -5,6 +5,7 @@ import {
   Copy,
   Download,
   FileText,
+  Globe,
   Loader2,
   Paperclip,
   Square,
@@ -46,6 +47,7 @@ interface ChatViewProps {
   onUploadFiles: (files: FileList) => Promise<{ uploaded: DocumentItem[]; errors: Array<{ filename: string; error: string }> }>;
   onOpenLibrary: () => void;
   onOpenSettings: () => void;
+  onOpenAddSource: (tab: "url" | "paste") => void;
   onOpenGraph: () => void;
   onOpenEvals: () => void;
   onCitationClick: (citationId: string, sources?: Source[]) => void;
@@ -68,6 +70,7 @@ export function ChatView({
   onUploadFiles,
   onOpenLibrary,
   onOpenSettings,
+  onOpenAddSource,
   onCitationClick,
   onInspectTrace,
   onFeedback,
@@ -429,6 +432,14 @@ export function ChatView({
               ) : (
                 <Paperclip className="h-4 w-4" />
               )}
+            </button>
+            <button
+              onClick={() => onOpenAddSource("url")}
+              className="h-8 w-8 rounded-lg flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-hover)] shrink-0 cursor-pointer"
+              title="Scrape & attach a web URL"
+              aria-label="Import web URL"
+            >
+              <Globe className="h-4 w-4" />
             </button>
             <textarea
               ref={textareaRef}

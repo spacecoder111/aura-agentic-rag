@@ -4,12 +4,23 @@ from pathlib import Path
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 
 from core.config import MAX_UPLOAD_BYTES
-from core.security import ensure_within_directory, validate_upload
+from core.security import ensure_within_directory, sanitize_filename, validate_upload
 from retrieval.hybrid_store import HybridWorkspaceStore
 from services.document_service import DocumentService
+from services.web_scraper import scrape_url
 from workspaces.manager import WorkspaceManager
+
+
+class ScrapePayload(BaseModel):
+    url: str = Field(..., min_length=4, max_length=2000)
+
+
+class PasteNotePayload(BaseModel):
+    title: str = Field(default="Untitled note", max_length=120)
+    content: str = Field(..., min_length=10, max_length=200000)
 
 router = APIRouter(prefix="/api/workspaces/{workspace_id}/documents", tags=["documents"])
 
@@ -59,6 +70,57 @@ async def upload_documents(workspace_id: str, files: list[UploadFile] = File(...
         raise HTTPException(status_code=400, detail=errors[0]["error"])
 
     return {"uploaded": results, "errors": errors}
+
+
+@router.post("/scrape", status_code=201)
+def scrape_web_url(workspace_id: str, payload: ScrapePayload) -> dict:
+    ws = WorkspaceManager().get(workspace_id)
+    if not ws:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+
+    try:
+        scraped = scrape_url(payload.url)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Failed to scrape URL: {exc}")
+
+    docs_dir = Path(ws.documents_path)
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    safe_name = sanitize_filename(scraped["filename"])
+    dest = ensure_within_directory(docs_dir / safe_name, docs_dir)
+    dest.write_text(scraped["markdown"], encoding="utf-8")
+
+    ingested = DocumentService().ingest_for_workspace(
+        workspace_id=workspace_id,
+        file_path=dest,
+        original_filename=safe_name,
+    )
+    ingested["source_url"] = scraped["url"]
+    ingested["source_title"] = scraped["title"]
+    return ingested
+
+
+@router.post("/paste", status_code=201)
+def paste_text_note(workspace_id: str, payload: PasteNotePayload) -> dict:
+    ws = WorkspaceManager().get(workspace_id)
+    if not ws:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+
+    docs_dir = Path(ws.documents_path)
+    docs_dir.mkdir(parents=True, exist_ok=True)
+    raw_title = (payload.title or "note").strip()
+    safe_stem = "".join(c if c.isalnum() or c in " _-" else "_" for c in raw_title).strip() or "note"
+    safe_name = sanitize_filename(f"{safe_stem}.md")
+    dest = ensure_within_directory(docs_dir / safe_name, docs_dir)
+    markdown = f"# {raw_title}\n\n{payload.content.strip()}\n"
+    dest.write_text(markdown, encoding="utf-8")
+
+    return DocumentService().ingest_for_workspace(
+        workspace_id=workspace_id,
+        file_path=dest,
+        original_filename=safe_name,
+    )
 
 
 @router.get("/{document_id}/download")

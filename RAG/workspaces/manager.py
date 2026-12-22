@@ -70,14 +70,15 @@ class WorkspaceManager:
         else:
             self.db = get_db()
 
-    def create(self, name: str, description: str = "", color: str | None = None) -> Workspace:
-        return self.create_workspace(name, description=description, color=color)
+    def create(self, name: str, description: str = "", color: str | None = None, owner_id: str = "guest") -> Workspace:
+        return self.create_workspace(name, description=description, color=color, owner_id=owner_id)
 
     def create_workspace(
         self,
         name: str,
         description: str = "",
         color: str | None = None,
+        owner_id: str = "guest",
     ) -> Workspace:
         if not name or not name.strip():
             raise ValueError("Workspace name cannot be empty.")
@@ -100,10 +101,10 @@ class WorkspaceManager:
         with self.db.connection() as conn:
             conn.execute(
                 """
-                INSERT INTO workspaces (id, name, description, color, path, created_at, updated_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO workspaces (id, name, description, color, owner_id, path, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (workspace_id, clean_name, description.strip()[:400], chosen_color, str(workspace_dir), now, now),
+                (workspace_id, clean_name, description.strip()[:400], chosen_color, owner_id, str(workspace_dir), now, now),
             )
 
         return Workspace(
@@ -195,11 +196,17 @@ class WorkspaceManager:
         path.mkdir(parents=True, exist_ok=True)
         return path
 
-    def list_workspaces(self) -> list[Workspace]:
+    def list_workspaces(self, owner_id: str | None = None) -> list[Workspace]:
         with self.db.connection() as conn:
-            rows = conn.execute(
-                "SELECT * FROM workspaces ORDER BY updated_at DESC, created_at DESC"
-            ).fetchall()
+            if owner_id is not None:
+                rows = conn.execute(
+                    "SELECT * FROM workspaces WHERE owner_id = ? ORDER BY updated_at DESC, created_at DESC",
+                    (owner_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT * FROM workspaces ORDER BY updated_at DESC, created_at DESC"
+                ).fetchall()
 
         results: list[Workspace] = []
         seen: set[str] = set()

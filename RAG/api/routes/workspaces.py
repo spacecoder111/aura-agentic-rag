@@ -1,8 +1,9 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from api.schemas import SearchRequest, WorkspaceCreate, WorkspaceUpdate
+from core.auth import get_owner_id
 from core.database import get_db
 from retrieval.hybrid_store import HybridWorkspaceStore
 from services.document_service import DocumentService
@@ -43,19 +44,22 @@ def _enrich_workspace(ws_dict: dict) -> dict:
 
 
 @router.get("")
-def list_workspaces() -> list[dict]:
+def list_workspaces(request: Request) -> list[dict]:
+    owner_id = get_owner_id(request)
     mgr = WorkspaceManager()
-    return [_enrich_workspace(w.to_dict()) for w in mgr.list_workspaces()]
+    return [_enrich_workspace(w.to_dict()) for w in mgr.list_workspaces(owner_id=owner_id)]
 
 
 @router.post("", status_code=201)
-def create_workspace(payload: WorkspaceCreate) -> dict:
+def create_workspace(payload: WorkspaceCreate, request: Request) -> dict:
+    owner_id = get_owner_id(request)
     mgr = WorkspaceManager()
     try:
         ws = mgr.create_workspace(
             name=payload.name,
             description=payload.description,
             color=payload.color,
+            owner_id=owner_id,
         )
         return _enrich_workspace(ws.to_dict())
     except ValueError as exc:

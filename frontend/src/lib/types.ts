@@ -2,6 +2,13 @@ export type ActiveView = "chat" | "documents" | "graph" | "evals";
 export type ChatMode = "workspace" | "general";
 export type ThemeMode = "dark" | "light";
 
+export interface AuthUser {
+  id: string;
+  name: string;
+  email: string;
+  created_at?: string;
+}
+
 export interface Workspace {
   id: string;
   name: string;

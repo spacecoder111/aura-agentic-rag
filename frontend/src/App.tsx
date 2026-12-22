@@ -3,6 +3,7 @@ import { Menu, PanelRight, Search } from "lucide-react";
 import { api, streamChat } from "./lib/api";
 import type {
   ActiveView,
+  AuthUser,
   ChatMessage,
   ChatMode,
   ConversationSummary,
@@ -22,6 +23,8 @@ import { EvalsView } from "./components/EvalsView";
 import { AgentTraceModal } from "./components/AgentTraceModal";
 import { CommandPalette } from "./components/CommandPalette";
 import { SettingsModal } from "./components/SettingsModal";
+import { AuthModal } from "./components/AuthModal";
+import { AddSourceModal } from "./components/AddSourceModal";
 
 export default function App() {
   const [status, setStatus] = useState<SystemStatus | null>(null);
@@ -51,6 +54,10 @@ export default function App() {
   const [traceModalSteps, setTraceModalSteps] = useState<TraceStep[]>([]);
   const [commandOpen, setCommandOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [addSourceOpen, setAddSourceOpen] = useState(false);
+  const [addSourceTab, setAddSourceTab] = useState<"url" | "paste">("url");
+  const [user, setUser] = useState<AuthUser | null>(null);
 
   const [topK, setTopK] = useState(6);
   const [alpha, setAlpha] = useState(0.62);
@@ -114,6 +121,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    api.authMe().then((res) => setUser(res.user)).catch(() => {});
     refreshStatus();
     refreshWorkspaces();
   }, [refreshStatus, refreshWorkspaces]);
@@ -151,19 +159,58 @@ export default function App() {
     }
   };
 
+  const ensureWorkspace = async (): Promise<string> => {
+    if (activeWorkspaceId) return activeWorkspaceId;
+    const created = await api.createWorkspace({ name: "My Workspace" });
+    await refreshWorkspaces();
+    setActiveWorkspaceId(created.id);
+    return created.id;
+  };
+
   const handleUploadFiles = async (files: FileList) => {
-    let targetWsId = activeWorkspaceId;
-    if (!targetWsId) {
-      const created = await api.createWorkspace({ name: "My Workspace" });
-      await refreshWorkspaces();
-      targetWsId = created.id;
-      setActiveWorkspaceId(created.id);
-    }
+    const targetWsId = await ensureWorkspace();
     const res = await api.uploadDocuments(targetWsId, Array.from(files));
     await refreshWorkspaces();
     await refreshDocs(targetWsId);
     await refreshStatus();
     return res;
+  };
+
+  const handleScrapeUrl = async (url: string) => {
+    const targetWsId = await ensureWorkspace();
+    const doc = await api.scrapeUrl(targetWsId, url);
+    await refreshWorkspaces();
+    await refreshDocs(targetWsId);
+    await refreshStatus();
+    return doc;
+  };
+
+  const handlePasteNote = async (title: string, content: string) => {
+    const targetWsId = await ensureWorkspace();
+    const doc = await api.pasteNote(targetWsId, title, content);
+    await refreshWorkspaces();
+    await refreshDocs(targetWsId);
+    await refreshStatus();
+    return doc;
+  };
+
+  const handleAuthenticated = async (loggedInUser: AuthUser) => {
+    setUser(loggedInUser);
+    setActiveConversationId(null);
+    setMessages([]);
+    setActiveSources([]);
+    setActiveTrace([]);
+    await refreshWorkspaces();
+  };
+
+  const handleLogout = async () => {
+    await api.logout();
+    setUser(null);
+    setActiveConversationId(null);
+    setMessages([]);
+    setActiveSources([]);
+    setActiveTrace([]);
+    await refreshWorkspaces();
   };
 
   const handleNewChat = () => {
@@ -400,6 +447,9 @@ export default function App() {
           onCloseMobile={() => setMobileMenuOpen(false)}
           activeCategory={activeCategory}
           onSelectCategory={setActiveCategory}
+          user={user}
+          onOpenAuth={() => setAuthOpen(true)}
+          onLogout={handleLogout}
         />
 
         <main className="flex-1 min-w-0 h-full overflow-hidden">
@@ -415,6 +465,10 @@ export default function App() {
               onAskWorkspace={(q) => {
                 setActiveView("chat");
                 handleSend(q);
+              }}
+              onOpenAddSource={(tab) => {
+                setAddSourceTab(tab);
+                setAddSourceOpen(true);
               }}
             />
           )}
@@ -435,6 +489,10 @@ export default function App() {
               onUploadFiles={handleUploadFiles}
               onOpenLibrary={() => setActiveView("documents")}
               onOpenSettings={() => setSettingsOpen(true)}
+              onOpenAddSource={(tab) => {
+                setAddSourceTab(tab);
+                setAddSourceOpen(true);
+              }}
               onOpenGraph={() => setActiveView("graph")}
               onOpenEvals={() => setActiveView("evals")}
               onCitationClick={handleCitationClick}
@@ -521,6 +579,18 @@ export default function App() {
         onChangeTopK={setTopK}
         onChangeAlpha={setAlpha}
         onRefreshStatus={refreshStatus}
+      />
+      <AuthModal
+        open={authOpen}
+        onClose={() => setAuthOpen(false)}
+        onAuthenticated={handleAuthenticated}
+      />
+      <AddSourceModal
+        open={addSourceOpen}
+        initialTab={addSourceTab}
+        onClose={() => setAddSourceOpen(false)}
+        onScrapeUrl={handleScrapeUrl}
+        onPasteNote={handlePasteNote}
       />
     </div>
   );

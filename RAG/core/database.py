@@ -15,11 +15,28 @@ PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
 PRAGMA synchronous = NORMAL;
 
+CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    email TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    expires_at TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS workspaces (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     description TEXT NOT NULL DEFAULT '',
     color TEXT NOT NULL DEFAULT '#6EE7F9',
+    owner_id TEXT NOT NULL DEFAULT 'guest',
     path TEXT NOT NULL,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -178,6 +195,13 @@ class AuraDatabase:
             conn = self._connect()
             try:
                 conn.executescript(SCHEMA_SQL)
+                # Safe additive column migrations for existing databases
+                ws_cols = {r["name"] for r in conn.execute("PRAGMA table_info(workspaces)").fetchall()}
+                if "owner_id" not in ws_cols:
+                    conn.execute("ALTER TABLE workspaces ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'guest'")
+                conv_cols = {r["name"] for r in conn.execute("PRAGMA table_info(conversations)").fetchall()}
+                if "owner_id" not in conv_cols:
+                    conn.execute("ALTER TABLE conversations ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'guest'")
                 conn.commit()
             finally:
                 conn.close()

@@ -1,4 +1,5 @@
 import type {
+  AuthUser,
   ChatMode,
   ChunkItem,
   ConversationDetail,
@@ -12,9 +13,52 @@ import type {
   Workspace,
 } from "./types";
 
+const TOKEN_KEY = "aura_auth_token";
+const GUEST_KEY = "aura_guest_id";
+
+function getGuestId(): string {
+  try {
+    let id = localStorage.getItem(GUEST_KEY);
+    if (!id) {
+      id = `g_${Math.random().toString(36).slice(2, 12)}${Date.now().toString(36)}`;
+      localStorage.setItem(GUEST_KEY, id);
+    }
+    return id;
+  } catch {
+    return "guest_anon";
+  }
+}
+
+function getAuthToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function buildHeaders(isFormData = false): Record<string, string> {
+  const headers: Record<string, string> = { "X-Guest-Id": getGuestId() };
+  const token = getAuthToken();
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  if (!isFormData) headers["Content-Type"] = "application/json";
+  return headers;
+}
+
 async function req<T>(url: string, init?: RequestInit): Promise<T> {
+  const isFormData = init?.body instanceof FormData;
   const resp = await fetch(url, {
-    headers: init?.body instanceof FormData ? undefined : { "Content-Type": "application/json" },
+    credentials: "include",
+    headers: buildHeaders(isFormData),
     ...init,
   });
   if (!resp.ok) {
@@ -31,6 +75,40 @@ async function req<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  authMe: () => req<{ authenticated: boolean; user: AuthUser | null }>("/api/auth/me"),
+  signup: async (payload: { name: string; email: string; password: string }) => {
+    const res = await req<{ authenticated: boolean; user: AuthUser; token: string }>("/api/auth/signup", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    setAuthToken(res.token);
+    return res;
+  },
+  login: async (payload: { email: string; password: string }) => {
+    const res = await req<{ authenticated: boolean; user: AuthUser; token: string }>("/api/auth/login", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    setAuthToken(res.token);
+    return res;
+  },
+  logout: async () => {
+    try {
+      await req("/api/auth/logout", { method: "POST" });
+    } finally {
+      setAuthToken(null);
+    }
+  },
+  scrapeUrl: (workspaceId: string, url: string) =>
+    req<DocumentItem & { source_url?: string; source_title?: string }>(
+      `/api/workspaces/${workspaceId}/documents/scrape`,
+      { method: "POST", body: JSON.stringify({ url }) }
+    ),
+  pasteNote: (workspaceId: string, title: string, content: string) =>
+    req<DocumentItem>(`/api/workspaces/${workspaceId}/documents/paste`, {
+      method: "POST",
+      body: JSON.stringify({ title, content }),
+    }),
   getStatus: () => req<SystemStatus>("/api/status"),
   updateSettings: (payload: Record<string, unknown>) =>
     req<{ updated: boolean; llm: SystemStatus["llm"] }>("/api/settings", {
@@ -154,7 +232,8 @@ export async function streamChat(
 ): Promise<void> {
   const resp = await fetch("/api/chat/stream", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    headers: buildHeaders(false),
     body: JSON.stringify(payload),
     signal,
   });

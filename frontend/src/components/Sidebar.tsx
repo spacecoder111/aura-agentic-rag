@@ -5,6 +5,8 @@ import {
   Folder,
   FolderOpen,
   Home,
+  LogIn,
+  LogOut,
   MessageSquare,
   Moon,
   PanelLeft,
@@ -17,6 +19,7 @@ import {
 } from "lucide-react";
 import type {
   ActiveView,
+  AuthUser,
   ConversationSummary,
   ThemeMode,
   Workspace,
@@ -45,6 +48,9 @@ interface SidebarProps {
   onCloseMobile: () => void;
   activeCategory: string;
   onSelectCategory: (cat: string) => void;
+  user: AuthUser | null;
+  onOpenAuth: () => void;
+  onLogout: () => void;
 }
 
 const RAIL_ITEMS: Array<{ id: ActiveView; label: string; icon: typeof Home }> = [
@@ -76,6 +82,9 @@ export function Sidebar({
   onCloseMobile,
   activeCategory,
   onSelectCategory,
+  user,
+  onOpenAuth,
+  onLogout,
 }: SidebarProps) {
   const [drawerTab, setDrawerTab] = useState<"folders" | "threads">("folders");
   const [search, setSearch] = useState("");
@@ -354,18 +363,52 @@ export function Sidebar({
         )}
       </div>
 
-      {/* Bottom user profile strip */}
+      {/* Real user profile / Guest mode strip (zero hardcoded personal names!) */}
       <div className="border-t border-[var(--border)] px-3.5 py-2.5 flex items-center gap-2.5">
-        <span
-          className="h-6 w-6 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0"
-          style={{ background: "var(--sage-bg)", color: "var(--sage-ink)" }}
-        >
-          A
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="text-[12px] font-medium text-[var(--ink)] truncate">Akash Kumar</div>
-          <div className="text-[10.5px] text-[var(--ink-muted)] truncate">Aura Knowledge Base</div>
-        </div>
+        {user ? (
+          <>
+            <span
+              className="h-7 w-7 rounded-full flex items-center justify-center text-[11px] font-semibold shrink-0 uppercase"
+              style={{ background: "var(--sage-bg)", color: "var(--sage-ink)" }}
+            >
+              {user.name
+                .split(" ")
+                .map((p) => p[0])
+                .join("")
+                .slice(0, 2)}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[12px] font-medium text-[var(--ink)] truncate">{user.name}</div>
+              <div className="text-[10.5px] text-[var(--ink-muted)] truncate">{user.email}</div>
+            </div>
+            <button
+              onClick={onLogout}
+              className="h-7 w-7 rounded-md flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink)] hover:bg-[var(--surface-hover)] cursor-pointer shrink-0"
+              title="Sign out"
+              aria-label="Sign out"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
+          </>
+        ) : (
+          <button
+            onClick={onOpenAuth}
+            className="w-full flex items-center gap-2.5 text-left group cursor-pointer"
+          >
+            <span className="h-7 w-7 rounded-full bg-[var(--surface-active)] border border-[var(--border-strong)] flex items-center justify-center text-[11px] font-medium text-[var(--ink-secondary)] shrink-0">
+              G
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[12px] font-medium text-[var(--ink)] group-hover:underline truncate">
+                Guest
+              </div>
+              <div className="text-[10.5px] text-[var(--ink-muted)] truncate">
+                Sign in to save & sync
+              </div>
+            </div>
+            <LogIn className="h-3.5 w-3.5 text-[var(--ink-muted)] group-hover:text-[var(--ink)] shrink-0" />
+          </button>
+        )}
       </div>
     </div>
   );

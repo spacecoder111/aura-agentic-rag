@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ChevronDown, Download, Eye, FileText, RefreshCw, Search, Trash2, Upload, X } from "lucide-react";
+import { ChevronDown, Download, Eye, FileText, Globe, RefreshCw, Search, Trash2, Upload, X } from "lucide-react";
 import { api } from "../lib/api";
 import type { ChunkItem, DocumentItem, Source, Workspace } from "../lib/types";
 import { formatBytes, relativeTime } from "../lib/utils";
@@ -11,6 +11,7 @@ interface DocumentsViewProps {
   onSelectCategory: (cat: string) => void;
   onRefreshWorkspaces: () => Promise<void>;
   onAskWorkspace: (q: string) => void;
+  onOpenAddSource: (tab: "url" | "paste") => void;
 }
 
 const BADGE_PDF = { label: "PDF", bg: "#dc2626", fg: "#ffffff" };
@@ -25,6 +26,7 @@ export function DocumentsView({
   onSelectCategory,
   onRefreshWorkspaces,
   onAskWorkspace,
+  onOpenAddSource,
 }: DocumentsViewProps) {
   const [docs, setDocs] = useState<DocumentItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -216,6 +218,22 @@ export function DocumentsView({
               className="w-48 lg:w-60 h-8 rounded-lg bg-[var(--surface-recessed)] border border-[var(--border)] pl-8 pr-2.5 text-[12.5px] text-[var(--ink)] placeholder:text-[var(--ink-muted)] outline-none focus:border-[var(--border-strong)]"
             />
           </div>
+          <button
+            onClick={() => onOpenAddSource("url")}
+            className="h-8 px-2.5 rounded-lg text-[12.5px] font-medium bg-[var(--surface-recessed)] border border-[var(--border)] text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:border-[var(--border-strong)] transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            title="Scrape web URL"
+          >
+            <Globe className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Web URL</span>
+          </button>
+          <button
+            onClick={() => onOpenAddSource("paste")}
+            className="h-8 px-2.5 rounded-lg text-[12.5px] font-medium bg-[var(--surface-recessed)] border border-[var(--border)] text-[var(--ink-secondary)] hover:text-[var(--ink)] hover:border-[var(--border-strong)] transition inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+            title="Paste text or note"
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span className="hidden md:inline">Paste</span>
+          </button>
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
